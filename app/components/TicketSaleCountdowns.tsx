@@ -8,14 +8,22 @@ import ticketBus from "../assets/ticket-bus.webp";
 import {
   BOOKING_URL,
   PAYMENT_METHODS,
+  REFUND,
+  REFUND_TOTAL_DAYS,
+  SEMESTER_END,
+  SEMESTER_END_DATE,
   SEMESTER_LABEL,
+  SEMESTER_START,
   SEMESTER_START_DATE,
   TICKET_SALES,
   allSalesClosed,
   bdTileParts,
   formatBdDateTime,
   formatBdTime,
+  getRefundStatus,
   getSaleStatus,
+  isServiceEnded,
+  refundDeadlineLabel,
   type SaleState,
   type TripType,
 } from "../lib/semester";
@@ -43,6 +51,13 @@ const serviceStartTile = {
   day: String(SEMESTER_START_DATE.getDate()),
   month: `${MONTHS[SEMESTER_START_DATE.getMonth()]} ${String(SEMESTER_START_DATE.getFullYear()).slice(2)}`,
 };
+
+const serviceEndTile = {
+  day: String(SEMESTER_END_DATE.getDate()),
+  month: `${MONTHS[SEMESTER_END_DATE.getMonth()]} ${String(SEMESTER_END_DATE.getFullYear()).slice(2)}`,
+};
+
+const refundDeadlineTile = bdTileParts(Date.parse(REFUND.formDeadlineISO));
 
 const UNITS = [
   { short: "d", long: "days" },
@@ -77,23 +92,72 @@ export function TicketSaleCountdowns({ renderedAt }: { renderedAt: number }) {
   const now = live ?? renderedAt;
 
   if (allSalesClosed(now)) {
+    const refundStatus = getRefundStatus(now);
+    const serviceEnded = isServiceEnded(now);
+
     return (
-      <section id="ticket-sale" aria-labelledby="ticket-sale-title" className="bg-canvas py-10 sm:py-14">
+      <section id="ticket-sale" aria-labelledby="ticket-sale-title" className="scroll-mt-4 bg-canvas py-10 sm:py-14">
         <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
           <div className="overflow-hidden rounded-card bg-surface shadow-card ring-1 ring-line">
-            <NoticeBar>Notice</NoticeBar>
-            <div className="flex gap-4 px-5 py-5 sm:px-6">
-              <DateTile {...serviceStartTile} />
-              <div className="min-w-0">
-                <h2 id="ticket-sale-title" className="text-lg font-bold text-heading">
-                  Round trip and one way ticket sales have closed
-                </h2>
-                <p className="mt-1 max-w-[60ch] text-sm leading-relaxed text-ink-body">
-                  You can still pay per ticket at least an hour before a trip,
-                  if seats are available. Pay with {PAYMENT_METHODS} only.
-                </p>
+            <NoticeBar>
+              {refundStatus.open ? `${REFUND.semester} refund notice` : "Notice"}
+            </NoticeBar>
+            {refundStatus.open ? (
+              <>
+                <div className="flex gap-4 bg-accent-soft px-5 py-5 sm:px-6">
+                  <DateTile {...refundDeadlineTile} tone="active" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                      <h2 id="ticket-sale-title" className="text-lg font-bold text-heading">
+                        {REFUND.semester} bus fare refund form is open
+                      </h2>
+                      <Tag tone="yellow">{refundDeadlineLabel(refundStatus)}</Tag>
+                    </div>
+                    <p className="mt-1 max-w-[60ch] text-sm leading-relaxed text-ink-body">
+                      NSU suspended the bus on {REFUND_TOTAL_DAYS} days in{" "}
+                      {REFUND.semester}. Submit the refund form with your NSU
+                      email by {REFUND.formDeadline}; refunds go to your bank
+                      account by {REFUND.payoutBy}.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex justify-center border-t border-line-soft px-5 py-4">
+                  <ArrowLink href="#refund">See suspended days and claim form</ArrowLink>
+                </div>
+              </>
+            ) : serviceEnded ? (
+              <>
+                <div className="flex gap-4 px-5 py-5 sm:px-6">
+                  <DateTile {...serviceEndTile} tone="muted" />
+                  <div className="min-w-0">
+                    <h2 id="ticket-sale-title" className="text-lg font-bold text-heading">
+                      {SEMESTER_LABEL} bus service has ended
+                    </h2>
+                    <p className="mt-1 max-w-[60ch] text-sm leading-relaxed text-ink-body">
+                      The {SEMESTER_LABEL} service ran from {SEMESTER_START} to{" "}
+                      {SEMESTER_END}. If you submitted a refund claim, check the
+                      payout details below.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex justify-center border-t border-line-soft px-5 py-4">
+                  <ArrowLink href="#refund">{REFUND.semester} refund details</ArrowLink>
+                </div>
+              </>
+            ) : (
+              <div className="flex gap-4 px-5 py-5 sm:px-6">
+                <DateTile {...serviceStartTile} />
+                <div className="min-w-0">
+                  <h2 id="ticket-sale-title" className="text-lg font-bold text-heading">
+                    Round trip and one way ticket sales have closed
+                  </h2>
+                  <p className="mt-1 max-w-[60ch] text-sm leading-relaxed text-ink-body">
+                    You can still pay per ticket at least an hour before a trip,
+                    if seats are available. Pay with {PAYMENT_METHODS} only.
+                  </p>
+                </div>
               </div>
-            </div>
+            )}
           </div>
         </div>
       </section>

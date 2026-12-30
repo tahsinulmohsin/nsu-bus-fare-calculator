@@ -9,6 +9,8 @@ import {
   CHARGEABLE_DAYS,
   FARE_PER_TRIP,
   PAYMENT_METHODS,
+  REFUND,
+  REFUND_TOTAL_DAYS,
   SEMESTER_END,
   SEMESTER_LABEL,
   SEMESTER_START,
@@ -112,8 +114,7 @@ export const FAQS: FaqItem[] = [
   },
   {
     question: "Do I get money back if the bus does not run?",
-    answer:
-      "Yes. If the service is suspended on any day other than a Friday, NSU refunds that day after the semester ends. Refunds are paid into a bank account only, never to bKash, even if you paid for the ticket with bKash.",
+    answer: `Yes. If the service is suspended on any day other than a Friday, NSU refunds that day after the semester ends. For ${REFUND.semester}, the bus was suspended on ${REFUND_TOTAL_DAYS} days; students must submit the refund form using their NSU email by ${REFUND.formDeadline}, and refunds are completed by ${REFUND.payoutBy}. Refunds are paid into a bank account only, never to bKash, even if you paid for the ticket with bKash.`,
   },
   {
     question: "Is this the official NSU transport website?",

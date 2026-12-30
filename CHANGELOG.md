@@ -5,6 +5,28 @@ All notable changes to the NSU Bus Fare Calculator. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Every version is a
 git tag and a [GitHub release](https://github.com/tahsinulmohsin/nsu-bus-fare-calculator/releases).
 
+## [2.6.0] - 2026-12-31
+
+### Added
+
+- Fall 2026 bus fare refund notice: all 13 suspended days (17 to 22 October,
+  7 November, 18 and 19 November, 28 November, 6 December, 16 December, and
+  21 December 2026), claim instructions with the NSU-email-only Google Form
+  link, the 5 January 2027 deadline, the 19 January 2027 payout date, and
+  contacts for form access (Md. Shah Alam Amin) and refund payouts
+  (Mostafizur Rahman Chowdhury).
+- Automatic open-to-closed refund state based on Bangladesh time, plus a
+  top notice board highlight while the claim form is open.
+- One-tap calculator option to fill in how many of the 13 official Fall 2026
+  suspended days fell on the selected travel weekdays.
+
+### Changed
+
+- Updated post-semester notices and booking guidance to reflect that the
+  Fall 2026 bus service ended on December 28, 2026.
+- Updated the refund FAQ answer and documentation references from Summer
+  2026 to Fall 2026.
+
 ## [2.5.2] - 2026-09-28
 
 ### Fixed

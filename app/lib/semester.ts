@@ -20,6 +20,11 @@ export const SEMESTER_START = "October 3, 2026";
 export const SEMESTER_END = "December 28, 2026";
 export const SEMESTER_START_DATE = new Date(2026, 9, 3); // months are 0-indexed
 export const SEMESTER_END_DATE = new Date(2026, 11, 28);
+export const SEMESTER_END_ISO = "2026-12-28T23:59:59+06:00";
+
+export function isServiceEnded(now: number): boolean {
+  return now > Date.parse(SEMESTER_END_ISO);
+}
 
 export const FARE_PER_TRIP = 100; // BDT per direction, per day
 
@@ -176,28 +181,104 @@ export const TRIP_LABELS = ["Morning", "Afternoon", "Evening"];
 export type TripType = "round" | "one-way" | "per-day";
 
 /* ═══════════════════════════════════════════════════════════════
-   Summer 2026 fare refund (official notice from the NSU Registrar)
+   Fall 2026 fare refund (official notice from the Department of
+   Administration and Office of the Registrar)
    ═══════════════════════════════════════════════════════════════ */
 export const REFUND = {
-  semester: "Summer 2026",
-  formDeadline: "15 September 2026",
-  payoutBy: "26 September 2026",
+  semester: "Fall 2026",
+  formUrl: "https://sites.google.com/northsouth.edu/nsusbrdcs/",
+  formDeadline: "5 January 2027",
+  formDeadlineISO: "2027-01-05T23:59:59+06:00",
+  payoutBy: "19 January 2027",
   suspendedDays: [
-    { date: "12 and 13 July 2026", reason: "Heavy rainfall" },
     {
-      date: "1 August 2026",
-      reason: "Admission Test. The 10:20 PM trip still ran.",
+      date: "17 to 22 October 2026",
+      reason: "Durga Puja",
+      dates: [
+        "2026-10-17",
+        "2026-10-18",
+        "2026-10-19",
+        "2026-10-20",
+        "2026-10-21",
+        "2026-10-22",
+      ],
     },
-    { date: "5 August 2026", reason: "July Uprising Day" },
     {
-      date: "26 August 2026",
-      reason: "Government holiday for Eid-e-Miladunnabi",
+      date: "7 November 2026",
+      reason: "National Revolution and Solidarity Day",
+      dates: ["2026-11-07"],
+    },
+    {
+      date: "18 and 19 November 2026",
+      reason: "Unavoidable circumstances",
+      dates: ["2026-11-18", "2026-11-19"],
+    },
+    {
+      date: "28 November 2026",
+      reason: "Spring 2027 Admission Test",
+      dates: ["2026-11-28"],
+    },
+    {
+      date: "6 December 2026",
+      reason: "No class",
+      dates: ["2026-12-06"],
+    },
+    {
+      date: "16 December 2026",
+      reason: "Victory Day",
+      dates: ["2026-12-16"],
+    },
+    {
+      date: "21 December 2026",
+      reason: "No class",
+      dates: ["2026-12-21"],
     },
   ],
-  /* The claim form has closed. Anyone whose refund has not arrived is
-     directed to the Accounts Officer, per the Registrar's notice. */
+  accessContact: {
+    issue: "Cannot access the form even though you bought a ticket",
+    person: "Md. Shah Alam Amin",
+    role: "Administrative Officer, Department of Administration",
+  },
   accountsContact: {
+    issue: "Refund has not arrived by 19 January 2027",
     person: "Mostafizur Rahman Chowdhury",
     role: "Accounts Officer, Department of Finance and Accounts",
   },
 } as const;
+
+const REFUND_DATES = REFUND.suspendedDays.flatMap((entry) => entry.dates);
+
+export const REFUND_TOTAL_DAYS = REFUND_DATES.length;
+
+/* Count how many official suspended days fall on the given weekdays (0=Sun..6=Sat). */
+export function countRefundSuspendedDays(weekdays: number[]): number {
+  const chosen = new Set(weekdays);
+  return REFUND_DATES.filter((iso) =>
+    chosen.has(new Date(`${iso}T00:00:00Z`).getUTCDay())
+  ).length;
+}
+
+const BD_OFFSET_MS = 6 * 3_600_000;
+
+function bdCalendarDay(ms: number): number {
+  return Math.floor((ms + BD_OFFSET_MS) / MS_PER_DAY);
+}
+
+export interface RefundStatus {
+  open: boolean;
+  /* Whole Bangladesh calendar days left until the deadline; 0 on the final day, -1 once closed. */
+  daysLeft: number;
+}
+
+export function getRefundStatus(now: number): RefundStatus {
+  const deadline = Date.parse(REFUND.formDeadlineISO);
+  if (now > deadline) return { open: false, daysLeft: -1 };
+  const daysLeft = Math.max(0, bdCalendarDay(deadline) - bdCalendarDay(now));
+  return { open: true, daysLeft };
+}
+
+export function refundDeadlineLabel(status: RefundStatus): string {
+  if (!status.open) return "Form closed";
+  if (status.daysLeft === 0) return "Closes today";
+  return `${status.daysLeft} ${status.daysLeft === 1 ? "day" : "days"} left`;
+}

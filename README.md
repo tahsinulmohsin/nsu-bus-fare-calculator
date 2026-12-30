@@ -195,7 +195,7 @@ app/
     RouteSchedule.tsx       All six routes with stops and trips back
     AboutBusService.tsx     "How the NSU student bus works" and bus photo (server rendered)
     Faq.tsx                 FAQ (server rendered)
-    RefundNotice.tsx        Summer 2026 refund note
+    RefundNotice.tsx        Fall 2026 refund notice
     HeroVideo.tsx           Background video with data and motion checks
     BusGallery.tsx          Photos of the buses (server rendered)
     ScrollTopButton.tsx     Back-to-top button on desktop

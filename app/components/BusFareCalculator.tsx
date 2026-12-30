@@ -10,6 +10,8 @@ import {
   FRIDAYS,
   NOTICE_PUBLISHED,
   PAYMENT_METHODS,
+  REFUND,
+  REFUND_TOTAL_DAYS,
   SEMESTER_END,
   SEMESTER_END_DATE,
   SEMESTER_LABEL,
@@ -18,10 +20,12 @@ import {
   TICKET_SALES,
   TOTAL_DAYS,
   WEEKDAYS,
+  countRefundSuspendedDays,
   countWeekdayInRange,
   formatBdDateTime,
   formatBdTime,
   getSaleStatus,
+  isServiceEnded,
   type TripType,
 } from "../lib/semester";
 import { useNow } from "../lib/useNow";
@@ -90,6 +94,10 @@ export default function BusFareCalculator({
   };
 
   const billedDays = countFor(selectedDays);
+  const hasOfficialSuspensions = REFUND.semester === SEMESTER_LABEL;
+  const officialSuspendedDays = hasOfficialSuspensions
+    ? countRefundSuspendedDays(selectedDays)
+    : 0;
   const refundDays = Math.min(suspensions, billedDays);
 
   /* NSU charges every selected non-Friday day up front. When service is
@@ -118,14 +126,17 @@ export default function BusFareCalculator({
      The server's render time decides the first paint so the HTML and
      the first client render agree; the live clock takes over after. */
   const saleNow = now ?? renderedAt;
+  const serviceEnded = isServiceEnded(saleNow);
   const sale = TICKET_SALES[tripType];
   const saleStatus = sale.sessions ? getSaleStatus(sale.sessions, saleNow) : null;
   const nextSession = sale.sessions?.find((s) => Date.parse(s.opens) > saleNow);
-  const saleOpen = !saleStatus || saleStatus.state === "open";
-  const saleClosed = saleStatus?.state === "closed";
+  const saleOpen = !serviceEnded && (!saleStatus || saleStatus.state === "open");
+  const saleClosed = serviceEnded || saleStatus?.state === "closed";
 
   let saleNote: string;
-  if (!saleStatus) {
+  if (serviceEnded) {
+    saleNote = `The ${SEMESTER_LABEL} bus service ended on ${SEMESTER_END}.`;
+  } else if (!saleStatus) {
     saleNote = "Buy at least an hour before the trip starts, if seats are available.";
   } else if (saleStatus.state === "upcoming") {
     saleNote = `${tripLabel} tickets go on sale on ${formatBdDateTime(saleStatus.target!)}. You can register on the portal before then.`;
@@ -425,20 +436,31 @@ export default function BusFareCalculator({
                   <div className="swap">
                     <div className="flex flex-wrap items-center justify-between gap-x-3">
                       <label htmlFor="suspensions" className={labelClass}>
-                        Days you expect service to be suspended
+                        {hasOfficialSuspensions
+                          ? `Days the service was suspended`
+                          : "Days you expect service to be suspended"}
                       </label>
-                      <a
-                        href={CALENDAR_URL}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="-my-3 inline-flex items-center gap-1 py-3 text-sm font-semibold text-accent hover:text-accent-hover hover:underline"
-                      >
-                        Academic calendar
-                        <ArrowUpRight className="size-3.5" aria-hidden="true" />
-                        <span className="sr-only">(opens in a new tab)</span>
-                      </a>
+                      {hasOfficialSuspensions ? (
+                        <a
+                          href="#refund"
+                          className="-my-3 inline-flex items-center py-3 text-sm font-semibold text-accent hover:text-accent-hover hover:underline"
+                        >
+                          See {REFUND.semester} suspended dates
+                        </a>
+                      ) : (
+                        <a
+                          href={CALENDAR_URL}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="-my-3 inline-flex items-center gap-1 py-3 text-sm font-semibold text-accent hover:text-accent-hover hover:underline"
+                        >
+                          Academic calendar
+                          <ArrowUpRight className="size-3.5" aria-hidden="true" />
+                          <span className="sr-only">(opens in a new tab)</span>
+                        </a>
+                      )}
                     </div>
-                    <div className="mt-3 flex items-center gap-2">
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
                       <button
                         type="button"
                         onClick={() => changeSuspensions(suspensions - 1)}
@@ -468,12 +490,36 @@ export default function BusFareCalculator({
                       >
                         <Plus className="size-4" aria-hidden="true" />
                       </button>
+                      {hasOfficialSuspensions &&
+                        officialSuspendedDays > 0 &&
+                        suspensions !== officialSuspendedDays && (
+                          <button
+                            type="button"
+                            onClick={() => changeSuspensions(officialSuspendedDays)}
+                            className="pressable min-h-12 cursor-pointer border border-primary px-4 text-sm font-semibold text-primary hover:bg-pale"
+                          >
+                            Use {officialSuspendedDays}{" "}
+                            {officialSuspendedDays === 1 ? "official day" : "official days"}
+                          </button>
+                        )}
                     </div>
                     <p id="suspensions-help" className={`${helpClass} mt-3`}>
-                      Fridays are already excluded. If the bus does not run on
-                      any other day, NSU sends that money back to your bank
-                      account after the semester. This is your expected refund,
-                      not a discount at booking.
+                      {hasOfficialSuspensions ? (
+                        <>
+                          {officialSuspendedDays} of the {REFUND_TOTAL_DAYS}{" "}
+                          official {REFUND.semester} suspended days fell on your
+                          selected travel days. Fridays are already excluded.
+                          NSU refunds suspended days to your bank account after
+                          the semester, not as a discount at booking.
+                        </>
+                      ) : (
+                        <>
+                          Fridays are already excluded. If the bus does not run
+                          on any other day, NSU sends that money back to your
+                          bank account after the semester. This is your expected
+                          refund, not a discount at booking.
+                        </>
+                      )}
                     </p>
                   </div>
                 )}
@@ -532,7 +578,7 @@ export default function BusFareCalculator({
                         <p className={saleClosed ? "font-semibold text-danger" : undefined}>
                           {saleNote}
                         </p>
-                        {saleClosed && (
+                        {saleClosed && !serviceEnded && (
                           <button
                             type="button"
                             onClick={() => changeTrip("per-day")}
@@ -621,7 +667,7 @@ export default function BusFareCalculator({
 
         {faq}
 
-        <RefundNotice />
+        <RefundNotice renderedAt={renderedAt} />
 
         {/* Fixed in place; kept inside main so it sits in a landmark. */}
         <ScrollTopButton />

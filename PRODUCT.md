@@ -58,7 +58,7 @@ from the published notices and kept in step with them each semester.
 - Live countdowns for the round trip and one way ticket sales, aware of opening,
   overnight pauses and closing.
 - Route list with every stop, indicative morning pickup times, trips back and
-  fare; FAQ and a plain-language guide; Summer 2026 refund note.
+  fare; FAQ and a plain-language guide; Fall 2026 refund notice.
 - Next.js 16 on Vercel at https://nsu-bus.tahsinulmohsin.me (the old vercel.app
   address redirects), with a Docker self-hosting path. Search engine setup
   (metadata, JSON-LD, sitemap) must survive any redesign.
@@ -84,7 +84,7 @@ from the published notices and kept in step with them each semester.
 ## Evidence on Hand
 
 - The Fall 2026 bus ticket sale notice, the Fall 2026 academic calendar and the
-  Summer 2026 refund notice (data already encoded in `app/lib/`).
+  Fall 2026 refund notice (data already encoded in `app/lib/`).
 - Hero video and bus photo (third-party; not covered by the MIT license).
 - No testimonials, usage numbers or endorsements exist. Do not invent them.
 
